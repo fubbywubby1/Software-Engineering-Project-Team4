@@ -14,6 +14,10 @@ const MAX_SENTENCES = 200;
 const BIASED_THRESHOLD = 0.5;
 // Number of flagged sentences returned to the popup.
 const TOP_FLAGGED = 3;
+// With fewer sentences than this, one sentence swings the score too much to trust it.
+const MIN_CONFIDENT_SENTENCES = 5;
+// Below this average confidence (0 to 100), the popup warns that the result is uncertain.
+const LOW_CONFIDENCE = 65;
 
 let classifierPromise = null;
 
@@ -64,17 +68,43 @@ function labelForScore(score) {
   return "High";
 }
 
+// How sure the model is overall: the average of how far each sentence is from a coin flip.
+// A sentence at 0.95 or 0.05 counts as 95% sure; one at 0.5 counts as 50% sure.
+function confidenceFor(probabilities) {
+  if (probabilities.length === 0) return null;
+  const total = probabilities.reduce((sum, p) => sum + Math.max(p, 1 - p), 0);
+  return Math.round((100 * total) / probabilities.length);
+}
+
+// Explain why a result should not be trusted, or return null when it looks reliable.
+function lowConfidenceReason(sentenceCount, confidence) {
+  if (sentenceCount === 0) return "No full sentences were found to analyze.";
+  if (sentenceCount < MIN_CONFIDENT_SENTENCES) {
+    return `Only ${sentenceCount} full sentence${sentenceCount === 1 ? " was" : "s were"} found, which is too few for a reliable score.`;
+  }
+  if (confidence < LOW_CONFIDENCE) {
+    return "The model was unsure about many sentences on this page, so treat this score as a rough guess.";
+  }
+  return null;
+}
+
 // Turn per-sentence probabilities into the article score and the top flagged sentences.
 function scoreSentences(sentences, biasedProbabilities) {
   const scored = sentences.map((sentence, i) => ({ ...sentence, probability: biasedProbabilities[i] }));
   const flagged = scored.filter((sentence) => sentence.probability >= BIASED_THRESHOLD);
   const score = scored.length === 0 ? 0 : Math.round((100 * flagged.length) / scored.length);
+  const confidence = confidenceFor(scored.map((sentence) => sentence.probability));
+  const reason = lowConfidenceReason(scored.length, confidence);
 
   return {
     score,
     label: labelForScore(score),
+    confidence,
+    lowConfidence: reason !== null,
+    lowConfidenceReason: reason,
     sentenceCount: scored.length,
     flaggedCount: flagged.length,
+    neutralCount: scored.length - flagged.length,
     flaggedPassages: flagged
       .sort((a, b) => b.probability - a.probability)
       .slice(0, TOP_FLAGGED)
@@ -104,4 +134,6 @@ async function analyzeText(text) {
   return scoreSentences(sentences, probabilities);
 }
 
-module.exports = { analyzeText, loadClassifier, splitSentences, scoreSentences, labelForScore, MODELS_DIR };
+module.exports = {
+  analyzeText, loadClassifier, splitSentences, scoreSentences, labelForScore, confidenceFor, MODELS_DIR,
+};

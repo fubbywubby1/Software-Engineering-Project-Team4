@@ -661,3 +661,30 @@ h3 {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Low-confidence warning ---------- */
+.confidence-warning {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--moderate);
+  border-left-width: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.confidence-warning strong {
+  color: var(--moderate);
+}
+
+.confidence-warning[hidden],
+.meta > div[hidden] {
+  display: none;
+}
+
+/* A low-confidence score is shown faded so it does not look certain. */
+#analysis[data-uncertain="true"] .ring {
+  opacity: 0.55;
+}
