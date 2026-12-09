@@ -67,10 +67,22 @@
           </div>
         </div>
 
+        <p id="confidence-warning" class="confidence-warning" role="note" hidden>
+          <strong>Low confidence.</strong> <span id="confidence-warning-text"></span>
+        </p>
+
         <dl class="meta">
           <div>
             <dt>Article</dt>
             <dd id="article-title"></dd>
+          </div>
+          <div id="confidence-row" hidden>
+            <dt>Model confidence</dt>
+            <dd><span id="confidence-value"></span>%</dd>
+          </div>
+          <div id="neutral-row" hidden>
+            <dt>Neutral sentences</dt>
+            <dd><span id="neutral-count"></span></dd>
           </div>
           <div>
             <dt>Text collected</dt>

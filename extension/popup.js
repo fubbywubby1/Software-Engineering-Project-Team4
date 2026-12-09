@@ -17,6 +17,12 @@ const characterCount = document.querySelector("#character-count");
 const summary = document.querySelector("#summary");
 const flaggedSection = document.querySelector("#flagged-section");
 const flaggedList = document.querySelector("#flagged-list");
+const confidenceWarning = document.querySelector("#confidence-warning");
+const confidenceWarningText = document.querySelector("#confidence-warning-text");
+const confidenceRow = document.querySelector("#confidence-row");
+const confidenceValue = document.querySelector("#confidence-value");
+const neutralRow = document.querySelector("#neutral-row");
+const neutralCount = document.querySelector("#neutral-count");
 const preview = document.querySelector("#extraction-preview");
 const previewCount = document.querySelector("#preview-count");
 const previewText = document.querySelector("#preview-text");
@@ -225,6 +231,24 @@ function extractArticleFromPage() {
   return { title: article.title || title, text };
 }
 
+// Show the model's confidence, the neutral-sentence count, and a warning when the score is unreliable.
+// Older backends do not send these fields, so each one is hidden or worked out when missing.
+function showConfidence(results) {
+  const confidence = results.overallBias.confidence;
+  confidenceRow.hidden = typeof confidence !== "number";
+  if (!confidenceRow.hidden) confidenceValue.textContent = confidence;
+
+  const sentences = results.sentenceCount || 0;
+  const neutral = results.neutralCount ?? sentences - (results.flaggedCount || 0);
+  neutralRow.hidden = sentences === 0;
+  if (!neutralRow.hidden) neutralCount.textContent = `${neutral} of ${sentences}`;
+
+  const uncertain = results.lowConfidence === true;
+  confidenceWarning.hidden = !uncertain;
+  confidenceWarningText.textContent = uncertain ? results.lowConfidenceReason || "" : "";
+  analysis.dataset.uncertain = String(uncertain);
+}
+
 // Display the shared backend response format for either a test or real page.
 function showAnalysis(result) {
   const overall = result.results.overallBias;
@@ -235,6 +259,7 @@ function showAnalysis(result) {
   articleTitle.textContent = result.article.title || "Untitled article";
   characterCount.textContent = Number(result.article.characterCount).toLocaleString();
   summary.textContent = result.summary;
+  showConfidence(result.results);
 
   // Show the sentences the model is most confident are biased.
   const passages = result.results.flaggedPassages || [];

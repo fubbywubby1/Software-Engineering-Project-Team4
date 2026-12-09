@@ -30,13 +30,17 @@ async function analyzeArticle(article) {
       overallBias: {
         score: result.score,
         label: result.label,
-        confidence: null
+        confidence: result.confidence
       },
+      // True when the popup should warn that the score is not reliable.
+      lowConfidence: result.lowConfidence,
+      lowConfidenceReason: result.lowConfidenceReason,
       // The BABE model only detects biased wording, not political lean or bias type.
       politicalLean: null,
       biasTypes: [],
       sentenceCount: result.sentenceCount,
       flaggedCount: result.flaggedCount,
+      neutralCount: result.neutralCount,
       flaggedPassages: result.flaggedPassages
     },
     summary: buildSummary(result)
@@ -48,7 +52,8 @@ function buildSummary(result) {
     return "No full sentences were found to analyze.";
   }
   return `${result.flaggedCount} of ${result.sentenceCount} sentences use language ` +
-    "the model flags as biased. Results are estimates, not proof of intent.";
+    `the model flags as biased; ${result.neutralCount} read as neutral. ` +
+    "Results are estimates, not proof of intent.";
 }
 
 function getMockAnalysis(article) {
@@ -68,12 +73,15 @@ function getMockAnalysis(article) {
       overallBias: {
         score: 72,
         label: "High",
-        confidence: null
+        confidence: 80
       },
+      lowConfidence: false,
+      lowConfidenceReason: null,
       politicalLean: null,
       biasTypes: [],
       sentenceCount: 0,
       flaggedCount: 0,
+      neutralCount: 0,
       flaggedPassages: []
     },
     summary: "Mock analysis only. No AI model was used."
